@@ -4,8 +4,8 @@ Online-Shop mit Microservices für das Modul 321.
 
 ## Team
 
-- Johnsoryna
-- miloruf
+- John Leonhardt
+- Milo Ruf
 
 ## Build und Tests
 
