@@ -7,7 +7,7 @@
 | Unit-Tests | In jedem Service | Logik ohne Spring und ohne Datenbank, z.B. Preis berechnen, Status wechseln, Bestand reduzieren | JUnit 5, Mockito |
 | Integrationstests | catalog, cart, order, inventory, customer | Controller, Repository und Kafka zusammen mit einer echten Datenbank | Spring Boot Test, Testcontainers (MongoDB, Redis, PostgreSQL, Kafka) |
 | Fallback-Tests | cart, catalog (überall wo Feign benutzt wird) | Was passiert, wenn der andere Service nicht antwortet. Der Circuit Breaker muss den Fallback aufrufen | Spring Boot Test, gemockter Feign Client / WireMock |
-| E2E-Tests | Ganzes System mit docker compose | Der ganze Bestelldurchlauf über das Gateway, so wie ihn ein Kunde macht | HTTP-Aufrufe (z.B. REST Assured oder Postman) |
+| E2E-Tests | Ganzes System | Der ganze Bestelldurchlauf über das Gateway, so wie ihn ein Kunde macht | HTTP-Aufrufe (z.B. REST Assured oder Postman) |
 
 Alle Tests laufen mit `./mvnw verify`. Für die Integrationstests muss Docker laufen, weil Testcontainers die Datenbanken startet.
 
@@ -15,7 +15,7 @@ Alle Tests laufen mit `./mvnw verify`. Für die Integrationstests muss Docker la
 
 **Vorbedingungen**
 
-- Alle Services laufen (docker compose)
+- Alle Services laufen
 - Es gibt einen Kunden `test@shop.ch` mit Passwort
 - Im Katalog gibt es ein Produkt, im Lager hat es einen Bestand von 10
 - Der Warenkorb vom Kunden ist leer
