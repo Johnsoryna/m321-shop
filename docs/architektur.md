@@ -19,41 +19,41 @@ Wir bauen einen kleinen Online-Shop mit Microservices. Ein Kunde kann sich anmel
 ## Architekturskizze
 
 ```mermaid
-flowchart LR
-    FE[Frontend] --> GW[API Gateway<br/>JWT Prüfung]
+flowchart TB
+    FE[Frontend] --> GW[API Gateway<br/>prüft JWT]
+    EUR[Eureka<br/>discovery-service]
 
-    GW --> CAT[catalog-service]
-    GW --> CART[cart-service]
-    GW --> ORD[order-service]
-    GW --> INV[inventory-service]
-    GW --> CUS[customer-service]
+    subgraph S[Services]
+        direction LR
+        CUS[customer-service] --- PGC[(PostgreSQL)]
+        CAT[catalog-service] --- MDB[(MongoDB)]
+        CART[cart-service] --- RDS[(Redis)]
+        ORD[order-service] --- PGO[(PostgreSQL)]
+        INV[inventory-service] --- PGI[(PostgreSQL)]
+    end
 
-    EUR[(Eureka<br/>discovery-service)]
-    GW -. registriert .-> EUR
-    CAT -. registriert .-> EUR
-    CART -. registriert .-> EUR
-    ORD -. registriert .-> EUR
-    INV -. registriert .-> EUR
-    CUS -. registriert .-> EUR
+    subgraph K[Kafka]
+        T1[/order-placed/]
+        T2[/stock-result/]
+    end
 
-    CAT --- MDB[(MongoDB)]
-    CART --- RDS[(Redis)]
-    ORD --- PGO[(PostgreSQL<br/>orders)]
-    INV --- PGI[(PostgreSQL<br/>inventory)]
-    CUS --- PGC[(PostgreSQL<br/>customers)]
+    GW --> S
+    S -. melden sich an .-> EUR
+    GW -. sucht Services .-> EUR
 
-    CART -- "Feign + Circuit Breaker" --> CAT
-    CART -- "Feign + Circuit Breaker" --> ORD
-    CAT -- "Feign + Circuit Breaker" --> INV
+    CART -- Feign + CB --> CAT
+    CART -- Feign + CB --> ORD
+    CAT -- Feign + CB --> INV
 
-    ORD == "order-placed" ==> K{{Kafka}}
-    K == "order-placed" ==> INV
-    INV == "stock-result" ==> K
-    K == "stock-result" ==> ORD
-    K == "stock-result" ==> CART
+    ORD --> T1 --> INV
+    INV --> T2
+    T2 --> ORD
+    T2 --> CART
 ```
 
-Feign-Aufrufe mit Circuit Breaker:
+Eine übersichtlichere Version der Skizze gibt es als draw.io: [architektur.drawio](architektur.drawio)
+
+Feign-Aufrufe mit Circuit Breaker (CB):
 
 - **cart → catalog:** Beim Hinzufügen holt der Warenkorb Name und Preis vom Produkt. Fallback: das Produkt kann gerade nicht hinzugefügt werden.
 - **cart → order:** Beim Checkout wird die Bestellung angelegt. Fallback: Fehlermeldung, der Warenkorb bleibt wie er ist.
@@ -106,7 +106,7 @@ sequenceDiagram
 ### Datenbanken
 
 - **MongoDB für den Katalog:** Produkte haben nicht alle die gleichen Eigenschaften (z.B. Grösse bei Kleidern, Speicher bei Handys). Mit Dokumenten müssen wir dafür nicht jedes Mal das Schema anpassen.
-- **Redis für den Warenkorb:** Der Warenkorb wird oft gelesen und geändert und muss schnell sein. Die Daten sind nur kurz wichtig, darum passt ein Key-Value Store im Speicher gut. Mit einer Ablaufzeit (TTL) verschwinden alte Warenkörbe von selbst.
+- **Redis für den Warenkorb:** Der Warenkorb wird oft gelesen und geändert und muss schnell sein. Die Daten sind nur kurz wichtig, darum passt ein Key-Value Store im Speicher gut.
 - **PostgreSQL für Bestellung, Lager und Kunden:** Hier brauchen wir Transaktionen und die Daten müssen konsistent sein. Eine Bestellung oder ein Lagerbestand darf nicht halb gespeichert werden. Jeder Service hat seine eigene Datenbank, die Tabellen legen wir mit Flyway an.
 
 ### Kafka für die Lagerreservation
@@ -115,4 +115,4 @@ Der order-service ruft das Lager nicht direkt auf, sondern schickt ein Event. So
 
 ### Sicherheit
 
-Die Passwörter werden im customer-service nur als Hash gespeichert (BCrypt). Beim Login bekommt der Kunde ein JWT. Das Gateway prüft das Token bei jeder Anfrage und gibt die Kunden-ID an die Services weiter. Die Services selber sind von aussen nicht direkt erreichbar, nur über das Gateway.
+Die Passwörter werden im customer-service nur als Hash gespeichert. Beim Login bekommt der Kunde ein JWT. Das Gateway prüft das Token bei jeder Anfrage. Die Services selber sind von aussen nicht direkt erreichbar, nur über das Gateway.
