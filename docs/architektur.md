@@ -2,7 +2,7 @@
 
 ## Idee
 
-Wir bauen einen kleinen Online-Shop mit Microservices. Ein Kunde kann sich anmelden, Produkte im Katalog anschauen, sie in den Warenkorb legen und eine Bestellung auslösen. Das Lager wird dabei über Kafka reserviert, damit die Bestellung nicht direkt vom Lager-Service abhängig ist.
+Wir bauen einen kleinen Online-Shop mit Microservices. Ein Kunde kann sich anmelden, Produkte im Katalog anschauen, sie in den Warenkorb legen und eine Bestellung auslösen. Der Lagerbestand wird dabei über Kafka reduziert, damit die Bestellung nicht direkt vom Lager-Service abhängig ist.
 
 ## Services
 
@@ -13,7 +13,7 @@ Wir bauen einen kleinen Online-Shop mit Microservices. Ein Kunde kann sich anmel
 | catalog-service | 8081 | Produkte verwalten und anzeigen | MongoDB | `GET /products`, `GET /products/{id}`, `POST /products` |
 | cart-service | 8082 | Warenkorb pro Kunde, löst die Bestellung aus | Redis | `GET /cart`, `POST /cart/items`, `DELETE /cart/items/{productId}`, `POST /cart/checkout` |
 | order-service | 8083 | Bestellungen anlegen und Status führen | PostgreSQL | `POST /orders`, `GET /orders`, `GET /orders/{id}` |
-| inventory-service | 8084 | Lagerbestand führen und reservieren | PostgreSQL | `GET /inventory/{productId}`, `PUT /inventory/{productId}` |
+| inventory-service | 8084 | Lagerbestand führen und bei Bestellungen reduzieren | PostgreSQL | `GET /inventory/{productId}`, `PUT /inventory/{productId}` |
 | customer-service | 8085 | Registrierung und Login, gibt das JWT aus | PostgreSQL | `POST /auth/register`, `POST /auth/login`, `GET /customers/me` |
 
 ## Architekturskizze
@@ -39,7 +39,7 @@ flowchart TB
 
     GW --> S
     S -. melden sich an .-> EUR
-    GW -. sucht Services .-> EUR
+    GW -. meldet sich an, sucht Services .-> EUR
 
     CART -- Feign + CB --> CAT
     CART -- Feign + CB --> ORD
@@ -109,10 +109,16 @@ sequenceDiagram
 - **Redis für den Warenkorb:** Der Warenkorb wird oft gelesen und geändert und muss schnell sein. Die Daten sind nur kurz wichtig, darum passt ein Key-Value Store im Speicher gut.
 - **PostgreSQL für Bestellung, Lager und Kunden:** Hier brauchen wir Transaktionen und die Daten müssen konsistent sein. Eine Bestellung oder ein Lagerbestand darf nicht halb gespeichert werden. Jeder Service hat seine eigene Datenbank, die Tabellen legen wir mit Flyway an.
 
-### Kafka für die Lagerreservation
+### Kafka für den Lagerbestand
 
 Der order-service ruft das Lager nicht direkt auf, sondern schickt ein Event. So kann eine Bestellung auch angenommen werden, wenn der inventory-service kurz nicht läuft, er arbeitet die Events dann später ab. Die Services sind dadurch weniger aneinander gekoppelt.
 
 ### Sicherheit
 
-Die Passwörter werden im customer-service nur als Hash gespeichert. Beim Login bekommt der Kunde ein JWT. Das Gateway prüft das Token bei jeder Anfrage. Die Services selber sind von aussen nicht direkt erreichbar, nur über das Gateway.
+Die Passwörter werden im customer-service nur als Hash gespeichert. Beim Login bekommt der Kunde ein JWT. Das Gateway prüft das Token bei jeder Anfrage. Die Services selber sind von aussen nicht direkt erreichbar, nur über das Gateway. In der `docker-compose.yml` gibt darum von den Services nur das Gateway einen Port nach aussen frei.
+
+Es gibt zwei Rollen, `CUSTOMER` und `ADMIN`. Die Rolle steht im JWT. Wer sich registriert, ist immer `CUSTOMER`.
+
+- `POST /products` und `PUT /inventory/{productId}` sind nur für `ADMIN` erlaubt.
+- `POST /orders` ist nicht über das Gateway erreichbar, sonst könnte man den Warenkorb umgehen. Nur der cart-service ruft es auf.
+- Das Gateway schreibt die Kunden-ID aus dem JWT in den Header `X-Customer-Id`. Schickt der Client diesen Header selber mit, löscht ihn das Gateway vorher. So kann sich niemand als anderer Kunde ausgeben.
