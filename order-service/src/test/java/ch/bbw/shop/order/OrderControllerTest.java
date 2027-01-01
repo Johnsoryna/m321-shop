@@ -101,6 +101,29 @@ class OrderControllerTest {
 		assertThat(repository.count()).isEqualTo(before);
 	}
 
+	@Test
+	void tooLongValuesReturn400() throws Exception {
+		createOrder("""
+				[{"productId": "%s", "name": "T-Shirt", "unitPrice": 19.90, "quantity": 1}]
+				""".formatted("x".repeat(101)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Produkt-ID ist zu lang"));
+		createOrder("""
+				[{"productId": "p1", "name": "%s", "unitPrice": 19.90, "quantity": 1}]
+				""".formatted("x".repeat(256)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Name ist zu lang"));
+	}
+
+	@Test
+	void priceWithThreeDecimalsReturns400() throws Exception {
+		createOrder("""
+				[{"productId": "p1", "name": "T-Shirt", "unitPrice": 19.999, "quantity": 2}]
+				""")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Preis darf höchstens 2 Nachkommastellen haben"));
+	}
+
 	private ResultActions createOrder(String items) throws Exception {
 		return mockMvc.perform(post("/orders").contentType(MediaType.APPLICATION_JSON).content("""
 				{"customerId": "%s", "items": %s}

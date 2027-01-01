@@ -9,6 +9,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 
 public class Cart {
 
+	public static final int MAX_QUANTITY = 1000;
+
 	private final UUID customerId;
 
 	private final List<CartItem> items;
@@ -25,7 +27,7 @@ public class Cart {
 
 	public void add(Product product, int quantity) {
 		if (quantity < 1) {
-			throw new IllegalArgumentException("Menge muss mindestens 1 sein");
+			throw new InvalidQuantityException("Menge muss mindestens 1 sein");
 		}
 		for (int i = 0; i < items.size(); i++) {
 			CartItem item = items.get(i);
@@ -54,6 +56,9 @@ public class Cart {
 	}
 
 	private CartItem toItem(Product product, int quantity) {
+		if (quantity > MAX_QUANTITY) {
+			throw new InvalidQuantityException("Menge darf höchstens " + MAX_QUANTITY + " sein");
+		}
 		return new CartItem(product.id(), product.name(), product.price(), quantity);
 	}
 

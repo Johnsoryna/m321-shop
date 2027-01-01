@@ -3,7 +3,6 @@ package ch.bbw.shop.customer;
 import java.util.stream.Collectors;
 
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -18,10 +17,14 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-	// DataIntegrityViolation kommt, wenn sich zwei gleichzeitig mit der gleichen E-Mail registrieren
-	@ExceptionHandler({ EmailAlreadyUsedException.class, DataIntegrityViolationException.class })
+	@ExceptionHandler(EmailAlreadyUsedException.class)
 	ProblemDetail handleEmailUsed() {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Diese E-Mail ist schon registriert");
+	}
+
+	@ExceptionHandler(PasswordTooLongException.class)
+	ProblemDetail handlePasswordTooLong() {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Passwort ist zu lang");
 	}
 
 	@ExceptionHandler(InvalidLoginException.class)

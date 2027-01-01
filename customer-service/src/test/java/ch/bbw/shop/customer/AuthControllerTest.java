@@ -73,6 +73,30 @@ class AuthControllerTest {
 	}
 
 	@Test
+	void passwordOfBlanksReturns400() throws Exception {
+		register("anna@shop.ch", "        ", "Anna")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Passwort fehlt"));
+	}
+
+	@Test
+	void passwordOver72BytesReturns400() throws Exception {
+		// ä braucht 2 Bytes, das sind also 80
+		register("anna@shop.ch", "ä".repeat(40), "Anna")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Passwort ist zu lang"));
+
+		assertThat(repository.existsByEmail("anna@shop.ch")).isFalse();
+	}
+
+	@Test
+	void passwordWith72BytesWorks() throws Exception {
+		register("anna@shop.ch", "ä".repeat(36), "Anna").andExpect(status().isCreated());
+
+		login("anna@shop.ch", "ä".repeat(36)).andExpect(status().isOk());
+	}
+
+	@Test
 	void wrongPasswordAndUnknownEmailGiveSameAnswer() throws Exception {
 		register("anna@shop.ch", "geheim123", "Anna");
 
