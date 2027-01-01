@@ -27,7 +27,11 @@ public class TokenService {
 	private final JwtEncoder encoder;
 
 	public TokenService(@Value("${jwt.secret}") String secret) {
-		var key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+		byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+		if (bytes.length < 32) {
+			throw new IllegalStateException("JWT_SECRET ist zu kurz, es braucht mindestens 32 Zeichen");
+		}
+		var key = new SecretKeySpec(bytes, "HmacSHA256");
 		this.encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
 	}
 
