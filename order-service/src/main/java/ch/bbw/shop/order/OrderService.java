@@ -27,6 +27,14 @@ public class OrderService {
 		return order;
 	}
 
+	public List<Order> findAll(UUID customerId) {
+		return repository.findByCustomerIdOrderByCreatedAtDesc(customerId);
+	}
+
+	public Order find(UUID orderId, UUID customerId) {
+		return repository.findByIdAndCustomerId(orderId, customerId).orElseThrow(OrderNotFoundException::new);
+	}
+
 	@Transactional
 	public void applyStockResult(UUID orderId, StockStatus stockStatus) {
 		Order order = repository.findById(orderId).orElse(null);
