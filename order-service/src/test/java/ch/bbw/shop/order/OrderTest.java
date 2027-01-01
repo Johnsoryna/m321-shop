@@ -1,6 +1,7 @@
 package ch.bbw.shop.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,6 +23,36 @@ class OrderTest {
 	@Test
 	void newOrderIsPending() {
 		assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING);
+	}
+
+	@Test
+	void pendingOrderCanBeConfirmed() {
+		order.confirm();
+
+		assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+	}
+
+	@Test
+	void pendingOrderCanBeRejected() {
+		order.reject();
+
+		assertThat(order.getStatus()).isEqualTo(OrderStatus.REJECTED);
+	}
+
+	@Test
+	void confirmedOrderCannotBeRejected() {
+		order.confirm();
+
+		assertThatThrownBy(order::reject).isInstanceOf(IllegalStateException.class);
+		assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+	}
+
+	@Test
+	void rejectedOrderCannotBeConfirmed() {
+		order.reject();
+
+		assertThatThrownBy(order::confirm).isInstanceOf(IllegalStateException.class);
+		assertThat(order.getStatus()).isEqualTo(OrderStatus.REJECTED);
 	}
 
 }
