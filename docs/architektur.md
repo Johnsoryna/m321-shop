@@ -101,6 +101,57 @@ sequenceDiagram
     CART->>CART: Warenkorb leeren (nur wenn ok)
 ```
 
+## Events
+
+Über Kafka laufen zwei Topics. Die Nachrichten sind JSON und der Key ist immer die `orderId`, damit alle Nachrichten zu einer Bestellung in der richtigen Reihenfolge ankommen.
+
+| Topic | Sender | Empfänger (Consumer-Gruppe) | Wann |
+|---|---|---|---|
+| `order-placed` | order-service | inventory-service (`inventory-service`) | Eine Bestellung wurde mit Status `PENDING` gespeichert |
+| `stock-result` | inventory-service | order-service (`order-service`), cart-service (`cart-service`) | Das Lager hat die Bestellung geprüft |
+
+### order-placed
+
+```json
+{
+  "orderId": "8e745cd4-d54b-4c98-9b7f-a354302f7757",
+  "customerId": "2fd174c4-51c3-43cb-beaf-760dab2e2953",
+  "items": [
+    { "productId": "p-1001", "quantity": 2 },
+    { "productId": "p-1003", "quantity": 1 }
+  ]
+}
+```
+
+### stock-result
+
+```json
+{
+  "orderId": "8e745cd4-d54b-4c98-9b7f-a354302f7757",
+  "customerId": "2fd174c4-51c3-43cb-beaf-760dab2e2953",
+  "status": "OK",
+  "items": [
+    { "productId": "p-1001", "quantity": 2 },
+    { "productId": "p-1003", "quantity": 1 }
+  ]
+}
+```
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `orderId` | UUID | ID der Bestellung im order-service |
+| `customerId` | UUID | ID vom Kunden. Der cart-service findet damit den richtigen Warenkorb |
+| `items[].productId` | String | ID vom Produkt im Katalog |
+| `items[].quantity` | Zahl, mindestens 1 | Bestellte Menge |
+| `status` | `OK` oder `INSUFFICIENT_STOCK` | Nur in `stock-result`. Bei `OK` wurde der Bestand von allen Produkten reduziert, bei `INSUFFICIENT_STOCK` von keinem |
+
+Regeln:
+
+- Jeder Service hat seine eigenen Klassen für die Events, es gibt kein gemeinsames Modul. Darum schicken wir keinen Java-Typ im Header mit, der Empfänger legt selber fest, in welche Klasse er die Nachricht liest.
+- Der Sender legt sein Topic beim Start selber an (`NewTopic`), wir verlassen uns nicht auf das automatische Anlegen.
+- Kafka kann eine Nachricht mehr als einmal liefern. Jeder Empfänger muss damit umgehen können, dass die gleiche `orderId` zweimal kommt.
+- `items` steht auch in `stock-result`, damit der cart-service nur die bestellten Mengen aus dem Warenkorb entfernt und nicht alles, was in der Zwischenzeit dazugekommen ist.
+
 ## Entscheidungen
 
 ### Datenbanken
