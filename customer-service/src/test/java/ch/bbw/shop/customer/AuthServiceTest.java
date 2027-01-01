@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 class AuthServiceTest {
@@ -49,6 +50,23 @@ class AuthServiceTest {
 		assertThatThrownBy(() -> authService.register("anna@shop.ch", "geheim123", "Anna"))
 				.isInstanceOf(EmailAlreadyUsedException.class);
 		verify(repository, never()).save(any());
+	}
+
+	@Test
+	void sameEmailAtTheSameTimeIsRejected() {
+		when(repository.existsByEmail("anna@shop.ch")).thenReturn(false, true);
+		when(repository.save(any())).thenThrow(new DataIntegrityViolationException("doppelt"));
+
+		assertThatThrownBy(() -> authService.register("anna@shop.ch", "geheim123", "Anna"))
+				.isInstanceOf(EmailAlreadyUsedException.class);
+	}
+
+	@Test
+	void otherDatabaseErrorIsNotReportedAsUsedEmail() {
+		when(repository.save(any())).thenThrow(new DataIntegrityViolationException("etwas anderes"));
+
+		assertThatThrownBy(() -> authService.register("anna@shop.ch", "geheim123", "Anna"))
+				.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 	@Test

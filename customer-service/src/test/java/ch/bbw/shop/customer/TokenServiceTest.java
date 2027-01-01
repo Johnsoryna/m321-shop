@@ -1,6 +1,7 @@
 package ch.bbw.shop.customer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -26,6 +27,13 @@ class TokenServiceTest {
 		assertThat(jwt.getSubject()).isEqualTo(id.toString());
 		assertThat(jwt.getClaimAsStringList("roles")).containsExactly("ADMIN");
 		assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofHours(1));
+	}
+
+	@Test
+	void shortSecretIsRejected() {
+		assertThatThrownBy(() -> new TokenService("x".repeat(31)))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("JWT_SECRET");
 	}
 
 	private Jwt decode(String token) {
