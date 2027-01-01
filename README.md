@@ -15,6 +15,12 @@ Online-Shop mit Microservices für das Modul 321.
 
 Für die Tests muss Docker laufen (Testcontainers).
 
+## Admin-Zugang
+
+Nur für lokal: `admin@shop.ch` / `admin1234`
+
+Der customer-service braucht die Umgebungsvariable `JWT_SECRET` (mindestens 32 Zeichen).
+
 ## Dokumentation
 
 - [Architektur](docs/architektur.md)
