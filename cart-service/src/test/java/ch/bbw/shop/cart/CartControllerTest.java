@@ -85,6 +85,17 @@ class CartControllerTest {
 	}
 
 	@Test
+	void moreThan1000InTotalReturns400() throws Exception {
+		addItem("p1", 1000).andExpect(status().isOk());
+
+		addItem("p1", 1)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Menge darf höchstens 1000 sein"));
+
+		getCart(customerId).andExpect(jsonPath("$.items[0].quantity").value(1000));
+	}
+
+	@Test
 	void removeItem() throws Exception {
 		addItem("p1", 2);
 

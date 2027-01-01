@@ -57,10 +57,19 @@ class CartTest {
 		assertThat(cart.getItems()).hasSize(1);
 	}
 
+	@Test
+	void quantityPerProductIsLimited() {
+		cart.add(SHIRT, 600);
+		cart.add(SHIRT, 400);
+
+		assertThatThrownBy(() -> cart.add(SHIRT, 1)).isInstanceOf(InvalidQuantityException.class);
+		assertThat(cart.getItems().getFirst().quantity()).isEqualTo(1000);
+	}
+
 	@ParameterizedTest
 	@ValueSource(ints = { 0, -1 })
 	void quantityMustBePositive(int quantity) {
-		assertThatThrownBy(() -> cart.add(SHIRT, quantity)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> cart.add(SHIRT, quantity)).isInstanceOf(InvalidQuantityException.class);
 		assertThat(cart.getItems()).isEmpty();
 	}
 
