@@ -50,6 +50,21 @@ public class Order {
 		this.createdAt = Instant.now();
 	}
 
+	public void confirm() {
+		changeStatus(OrderStatus.CONFIRMED);
+	}
+
+	public void reject() {
+		changeStatus(OrderStatus.REJECTED);
+	}
+
+	private void changeStatus(OrderStatus newStatus) {
+		if (status != OrderStatus.PENDING) {
+			throw new IllegalStateException("Bestellung ist schon " + status);
+		}
+		status = newStatus;
+	}
+
 	public UUID getId() {
 		return id;
 	}
