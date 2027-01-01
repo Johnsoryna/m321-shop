@@ -31,4 +31,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
 	}
 
+	@ExceptionHandler(InvalidQuantityException.class)
+	ProblemDetail handleInvalidQuantity(InvalidQuantityException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+	}
+
 }
