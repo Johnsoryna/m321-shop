@@ -100,7 +100,9 @@ class StockControllerTest {
 
 	@Test
 	void tooLongProductIdReturns400() throws Exception {
-		setStock("x".repeat(101), "10").andExpect(status().isBadRequest());
+		setStock("x".repeat(101), "10")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Produkt-ID ist zu lang"));
 	}
 
 	private ResultActions setStock(String id, String quantity) throws Exception {
